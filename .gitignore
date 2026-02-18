@@ -1,0 +1,7 @@
+node_modules/
+dist/
+junit.xml
+.task/
+buildpulse-test-reporter
+*.tsbuildinfo
+.idea/

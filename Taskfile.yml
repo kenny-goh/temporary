@@ -1,0 +1,55 @@
+version: '3'
+
+env:
+  BUILDPULSE_ACCESS_KEY_ID: '<YOUR_ACCESS_KEY_ID>'
+  BUILDPULSE_SECRET_ACCESS_KEY: '<YOUR_SECRET_ACCESS_KEY>'
+  BUILDPULSE_ACCOUNT_ID: '<YOUR_ACCOUNT_ID>'
+  BUILDPULSE_REPOSITORY_ID: '3'
+  ORGANIZATION_NAME: '<YOUR_ORGANIZATION_NAME>'
+  REPOSITORY_NAME: '<YOUR_REPOSITORY_NAME>'
+
+tasks:
+  install:
+    desc: Install project dependencies
+    cmds:
+      - npm install
+
+  test:
+    desc: Run Jest tests and generate JUnit XML report
+    cmds:
+      - npx jest --ci || true
+    generates:
+      - junit.xml
+
+  download-reporter:
+    desc: Download BuildPulse test reporter binary (macOS arm64)
+    cmds:
+      - curl -fsSL --retry 3 --retry-connrefused --connect-timeout 5 https://get.buildpulse.io/test-reporter-darwin-arm64 > ./buildpulse-test-reporter
+      - chmod +x ./buildpulse-test-reporter
+    status:
+      - test -f ./buildpulse-test-reporter
+
+  submit:
+    desc: Submit test results to BuildPulse
+    deps: [download-reporter]
+    cmds:
+      - |
+        GIT_COMMIT=$(git rev-parse HEAD) \
+        GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD) \
+        BUILD_URL=https://example.com \
+        ORGANIZATION_NAME=$ORGANIZATION_NAME \
+        REPOSITORY_NAME=$REPOSITORY_NAME \
+        ./buildpulse-test-reporter submit ./junit.xml \
+          --account-id $BUILDPULSE_ACCOUNT_ID \
+          --repository-id $BUILDPULSE_REPOSITORY_ID \
+          --repository-dir .
+    preconditions:
+      - test -f ./junit.xml
+      - sh: '[ "$BUILDPULSE_ACCESS_KEY_ID" != "<YOUR_ACCESS_KEY_ID>" ]'
+        msg: "Set BUILDPULSE_ACCESS_KEY_ID in Taskfile.yml before submitting"
+
+  ci:
+    desc: Full pipeline - run tests then submit results to BuildPulse
+    cmds:
+      - task: test
+      - task: submit

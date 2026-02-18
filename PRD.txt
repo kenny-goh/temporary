@@ -1,0 +1,70 @@
+===============================================================================
+  BuildPulse Flaky Tests Evaluation - PRD & Task Tracker
+===============================================================================
+
+OBJECTIVE
+---------
+Evaluate BuildPulse's flaky test detection capabilities using a sample
+TypeScript project with intentionally flaky and slow Jest tests.
+
+SETUP CHECKLIST
+---------------
+[x] Initialize git repo
+[x] Create package.json with dependencies (jest, ts-jest, jest-junit, typescript)
+[x] Create tsconfig.json
+[x] Create .gitignore
+[x] Create source files (src/math.ts, src/string.ts, src/async.ts)
+[x] Create test files (10 tests: 6 normal, 2 slow, 2 flaky)
+[x] Configure jest.config.js with jest-junit reporter
+[x] Create Taskfile.yml (install, test, download-reporter, submit, ci)
+[x] npm install and verify tests run
+[ ] Make initial git commit
+
+CONFIGURATION (fill in before submitting)
+------------------------------------------
+[ ] Set BUILDPULSE_ACCESS_KEY_ID in Taskfile.yml
+[ ] Set BUILDPULSE_SECRET_ACCESS_KEY in Taskfile.yml
+[ ] Set BUILDPULSE_ACCOUNT_ID in Taskfile.yml
+[ ] Set ORGANIZATION_NAME in Taskfile.yml
+[ ] Set REPOSITORY_NAME in Taskfile.yml
+    BUILDPULSE_REPOSITORY_ID is pre-set to: 3
+
+EVALUATION STEPS
+----------------
+[ ] Run `task install` to install dependencies
+[ ] Run `task test` to verify tests execute and junit.xml is generated
+[ ] Fill in BuildPulse credentials in Taskfile.yml
+[ ] Run `task ci` multiple times (10-20 runs) to generate enough data
+[ ] Check BuildPulse dashboard for flaky test detection results
+[ ] Review which tests BuildPulse identifies as flaky
+[ ] Evaluate accuracy: should detect divide() and unreliableService() tests
+
+TEST INVENTORY
+--------------
+  #  | File              | Test Name                                  | Type
+  ---+-----------------  +--------------------------------------------+--------
+  1  | math.test.ts      | add returns the sum of two numbers         | Normal
+  2  | math.test.ts      | subtract returns the difference             | Normal
+  3  | math.test.ts      | multiply returns the product                | Normal
+  4  | math.test.ts      | divide returns exact quotient               | FLAKY (~30%)
+  5  | string.test.ts    | capitalize uppercases the first character   | Normal
+  6  | string.test.ts    | reverse returns the string in reverse order | Normal
+  7  | string.test.ts    | truncate shortens string and appends ...    | Normal
+  8  | async.test.ts     | fetchWithDelay returns response after delay | SLOW (2s)
+  9  | async.test.ts     | processQueue processes all items in order   | SLOW (2.5s)
+  10 | async.test.ts     | unreliableService returns successful resp   | FLAKY (~50%)
+
+TASKFILE COMMANDS
+-----------------
+  task install            Install npm dependencies
+  task test               Run tests and generate junit.xml
+  task download-reporter  Download BuildPulse test-reporter binary
+  task submit             Submit junit.xml to BuildPulse
+  task ci                 Full pipeline: test + submit
+
+NOTES
+-----
+- Flaky tests use Math.random() in source code to simulate real-world flakiness
+- Slow tests use deliberate delays (setTimeout) to simulate network latency
+- The test reporter binary is downloaded for macOS arm64 (Darwin)
+- junit.xml is generated at the project root after each test run
